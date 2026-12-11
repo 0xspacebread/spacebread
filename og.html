@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>og card</title>
+<meta name="robots" content="noindex">
+<!-- Share-card renderer (1200x630). tools/build-journal.mjs screenshots og.html?p=<slug|home|journal> with headless Chrome. -->
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@6..144,25..151,100..1000,0..100&family=Google+Sans+Code:wght@300..800&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#050505;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }</script>
+</head>
+<body>
+<canvas id="c" width="1200" height="630"></canvas>
+<script type="module">
+import { POSTS, fmtDate, readMins } from '/js/journal/posts.js';
+import { shapePositions, WORLD } from '/js/journal/shapes.js';
+import { MARK_PATHS } from '/js/mark.js';
+
+const W = 1200, H = 630, O = '#ff5c00';
+const key = new URLSearchParams(location.search).get('p') || 'home';
+const post = POSTS.find((p) => p.slug === key);
+const card = post
+  ? { shape: post.cover || post.chapters[0].shape, eyebrow: `Journal · ${post.tag}`, title: post.title, dek: post.dek, foot: `${fmtDate(post.date)} · ${readMins(post)} min story` }
+  : key === 'journal'
+    ? { shape: 'network', eyebrow: 'Journal', title: 'Field notes from the digital asset economy.', dek: 'Stories from Spacebread, told in scroll.', foot: 'spacebread.com/journal' }
+    : { shape: 'mark', eyebrow: 'Digital asset infrastructure', title: 'Across Time.|Across Space.', dek: 'Structurally sound token ecosystems for the digital asset economy.', foot: 'spacebread.com' };
+
+await document.fonts.load('600 64px "Google Sans Flex"');
+await document.fonts.load('400 20px "Google Sans Flex"');
+await document.fonts.load('400 16px "Google Sans Code"');
+
+const c = document.getElementById('c').getContext('2d');
+const cx = 880, cy = 315, scale = 50;
+
+// space: faint warm nebula + stars
+c.fillStyle = '#050505'; c.fillRect(0, 0, W, H);
+let g = c.createRadialGradient(cx, cy, 0, cx, cy, 520);
+g.addColorStop(0, 'rgba(255,92,0,0.32)'); g.addColorStop(0.35, 'rgba(255,92,0,0.09)'); g.addColorStop(1, 'rgba(255,92,0,0)');
+c.fillStyle = g; c.fillRect(0, 0, W, H);
+let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(255,245,235,${0.15 + r() * 0.5})`; c.fillRect(r() * W, r() * H, r() < 0.1 ? 2 : 1, r() < 0.1 ? 2 : 1); }
+
+// eclipse rays behind the shape
+c.save(); c.translate(cx, cy); c.globalCompositeOperation = 'lighter';
+for (let i = 0; i < 48; i++) {
+  const a = i / 48 * Math.PI * 2, len = 150 + r() * 150;
+  const lg = c.createLinearGradient(0, 0, Math.cos(a) * len, Math.sin(a) * len);
+  lg.addColorStop(0, 'rgba(255,120,30,0.20)'); lg.addColorStop(1, 'rgba(255,92,0,0)');
+  c.strokeStyle = lg; c.lineWidth = 10 + r() * 14; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * len, Math.sin(a) * len); c.stroke();
+}
+c.restore();
+
+// the cover shape in dust
+const N = 30000, pos = shapePositions(card.shape, N);
+c.save(); c.globalCompositeOperation = 'lighter';
+for (let i = 0; i < N; i++) {
+  const x = cx + pos[i * 3] * scale, y = cy - pos[i * 3 + 1] * scale;
+  const k = r(), s = 0.5 + r() * r() * 1.6;
+  c.fillStyle = k > 0.93 ? 'rgba(255,92,0,0.8)' : k > 0.5 ? 'rgba(255,205,140,0.55)' : 'rgba(255,245,230,0.5)';
+  c.beginPath(); c.arc(x, y, s, 0, 7); c.fill();
+}
+c.restore();
+
+// left veil so the type reads
+g = c.createLinearGradient(0, 0, 760, 0);
+g.addColorStop(0, 'rgba(5,5,5,0.95)'); g.addColorStop(0.62, 'rgba(5,5,5,0.7)'); g.addColorStop(1, 'rgba(5,5,5,0)');
+c.fillStyle = g; c.fillRect(0, 0, 760, H);
+
+// brand
+c.save(); c.translate(64, 58); c.scale(34 / 396, 34 / 396); c.fillStyle = '#f4efe9'; MARK_PATHS.forEach((d) => c.fill(new Path2D(d))); c.restore();
+c.fillStyle = '#f4efe9'; c.font = '500 25px "Google Sans Flex"'; c.textBaseline = 'middle'; c.fillText('Spacebread', 112, 69);
+
+// type
+const wrap = (text, x, y, maxW, lh, maxLines) => {
+  let line = '', lines = [];
+  for (const w of text.replace(/\|/g, ' \n ').split(' ')) {
+    if (w === '\n') { lines.push(line); line = ''; continue; } const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+  lines.push(line); lines = lines.slice(0, maxLines);
+  lines.forEach((l, i) => c.fillText(l, x, y + i * lh)); return lines.length;
+};
+c.textBaseline = 'alphabetic';
+c.font = '500 17px "Google Sans Code"'; c.fillStyle = O;
+if ('letterSpacing' in c) c.letterSpacing = '3px';
+c.fillText(card.eyebrow.toUpperCase(), 64, 232);
+if ('letterSpacing' in c) c.letterSpacing = '-2px';
+c.font = '600 64px "Google Sans Flex"'; c.fillStyle = '#f4efe9';
+const tl = wrap(card.title, 62, 300, 600, 66, 3);
+if ('letterSpacing' in c) c.letterSpacing = '0px';
+c.font = '400 23px "Google Sans Flex"'; c.fillStyle = 'rgba(244,239,233,0.62)';
+wrap(card.dek, 64, 300 + tl * 66 + 4, 560, 32, 2);
+c.font = '400 15px "Google Sans Code"'; c.fillStyle = 'rgba(244,239,233,0.42)';
+if ('letterSpacing' in c) c.letterSpacing = '2.5px';
+c.fillText(card.foot.toUpperCase(), 64, 574);
+c.fillStyle = O; c.fillRect(0, H - 5, W, 5);
+document.title = 'ready';
+</script>
+</body>
+</html>

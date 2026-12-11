@@ -1,0 +1,71 @@
+/* Cinematic version: the page never scrolls visibly. Captions sit in a fixed layer over the flight;
+   the .track gives the page its scroll length. Without JS the captions fall back to a normal document. */
+.cap { padding: 18vh var(--pad); max-width: calc(560px + var(--pad) * 2); position: relative; z-index: 2; }
+.cap.hero { max-width: calc(780px + var(--pad) * 2); }
+.cap > p:not(.eyebrow):not(.cue) { color: var(--dim); font-size: clamp(16px, 1.2vw, 18px); max-width: 46ch; }
+.cap > p + p { margin-top: 14px; }
+.cap.hero, .cap.closing { min-height: 0; }
+.track { display: none; }
+
+.js .captions { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.js .cap { position: absolute; left: 0; top: 50%; padding: 0 var(--pad); translate: 0 -50%; opacity: 0; visibility: hidden; will-change: opacity, transform, filter; }
+.js .cap.hero { top: auto; bottom: 11vh; translate: none; }
+.js .track { display: block; height: 1460vh; }
+
+.rail button { all: unset; cursor: pointer; display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+  font: 400 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+.rail button span { opacity: 0; transform: translateX(6px); transition: opacity .3s, transform .4s var(--ease); }
+.rail button i { order: 2; font-style: normal; display: flex; align-items: center; gap: 10px; }
+.rail button i::after { content: ""; width: 14px; height: 1px; background: currentColor; transition: width .4s var(--ease), background .3s; }
+.rail button:hover span, .rail button:focus-visible span { opacity: 1; transform: none; }
+.rail button:focus-visible { outline: 1px solid var(--o); outline-offset: 4px; }
+.rail button.on { color: var(--ink); }
+.rail button.on i::after { width: 30px; background: var(--o); }
+
+.tele { position: fixed; right: var(--pad); bottom: 22px; z-index: 5; font: 400 10px/1 var(--mono); letter-spacing: .12em; color: var(--faint); white-space: pre; }
+
+.cine .veil { background: linear-gradient(90deg, rgba(5,5,5,.7) 0%, rgba(5,5,5,.3) 34%, transparent 56%),
+  radial-gradient(120% 90% at 60% 50%, transparent 55%, rgba(0,0,0,.6) 100%); }
+
+@media (max-width: 760px) {
+  .js .cap, .js .cap.hero { top: auto; bottom: 64px; translate: none; }
+  .tele { display: none; }
+  .cine .veil { background: linear-gradient(0deg, rgba(5,5,5,.92) 0%, rgba(5,5,5,.6) 40%, transparent 64%); }
+  .cap .eras li:nth-child(n+3) { display: none; }
+}
+
+/* glyph rain behind the captions */
+#rain { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; opacity: .55; }
+
+/* era list follows the symbol on screen */
+.eras li { transition: opacity .4s, border-color .4s; }
+.js .eras li { opacity: .38; }
+.js .eras li.on { opacity: 1; }
+.eras li.on time { text-shadow: 0 0 12px rgba(255,92,0,.7); }
+
+/* glitch: RGB split, slices and jitter for a moment */
+.glitching :is(h1, h2) { animation: glitch .65s steps(1) both; }
+@keyframes glitch {
+  0%   { text-shadow: 3px 0 rgba(255,92,0,.9), -3px 0 rgba(70,200,255,.75); transform: translate(2px, 0) skewX(-6deg); }
+  12%  { text-shadow: -4px 0 rgba(255,92,0,.9), 4px 0 rgba(70,200,255,.75); transform: translate(-3px, 1px); clip-path: inset(0 0 55% 0); }
+  24%  { clip-path: inset(40% 0 20% 0); transform: translate(6px, 0); }
+  36%  { clip-path: none; transform: none; text-shadow: 2px 0 rgba(255,92,0,.8), -2px 0 rgba(70,200,255,.6); }
+  52%  { clip-path: inset(70% 0 5% 0); transform: translate(-6px, 0); }
+  64%  { clip-path: none; transform: translate(1px, 0); text-shadow: -1px 0 rgba(255,92,0,.7), 1px 0 rgba(70,200,255,.5); }
+  80%, 100% { clip-path: none; transform: none; text-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) { .glitching :is(h1, h2) { animation: none; } #rain { display: none; } }
+
+
+/* the close: the X link is the caption's headline */
+.js .cap.signal { pointer-events: auto; }
+.xlink { display: inline-flex; align-items: center; gap: .32em; margin: 18px 0 22px; color: var(--ink); text-decoration: none;
+  font: 500 clamp(34px, 4.6vw, 64px)/1.02 "Google Sans Flex", system-ui, sans-serif; letter-spacing: -.035em; position: relative; }
+.xlink svg { width: .62em; height: .62em; fill: currentColor; transition: fill .3s; }
+.xlink i { font-style: normal; font-weight: 300; color: var(--o); transition: transform .5s var(--ease); }
+.xlink::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 1px; background: var(--o);
+  transform: scaleX(.18); transform-origin: left; transition: transform .6s var(--ease); }
+.xlink:is(:hover, :focus-visible) i { transform: translate(.08em, -.08em); }
+.xlink:is(:hover, :focus-visible) svg { fill: var(--o); }
+.xlink:is(:hover, :focus-visible)::after { transform: none; }
+.xlink:focus-visible { outline: 1px solid var(--o); outline-offset: 8px; }

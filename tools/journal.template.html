@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+{{META}}
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wdth,wght,ROND@6..144,25..151,100..1000,0..100&family=Google+Sans+Code:wght@300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/cine.css">
+<link rel="stylesheet" href="/css/journal.css">
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }</script>
+</head>
+<body data-slug="{{SLUG}}" class="cine journal jlist">
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="fallback" aria-hidden="true">
+  <svg viewBox="0 0 396 235"><path d="M51.5 0H230V51.5A51.5 51.5 0 0 1 178.5 103H51.5A51.5 51.5 0 0 1 51.5 0Z"/><path d="M257 0H344.5A51.5 51.5 0 0 1 344.5 103H308.5A51.5 51.5 0 0 1 257 51.5Z"/><path d="M51.5 131H178.5A51.5 51.5 0 0 1 230 182.5V235H51.5A51.5 51.5 0 0 1 51.5 131Z"/><path d="M308.5 131H344.5A51.5 51.5 0 0 1 344.5 235H257V182.5A51.5 51.5 0 0 1 308.5 131Z"/></svg>
+</div>
+<div class="veil" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+{{SEO}}
+
+<header class="top">
+  <a class="brand" href="/" aria-label="Spacebread home">
+    <svg class="logo" viewBox="0 0 396 235" aria-hidden="true"><path d="M51.5 0H230V51.5A51.5 51.5 0 0 1 178.5 103H51.5A51.5 51.5 0 0 1 51.5 0Z"/><path d="M257 0H344.5A51.5 51.5 0 0 1 344.5 103H308.5A51.5 51.5 0 0 1 257 51.5Z"/><path d="M51.5 131H178.5A51.5 51.5 0 0 1 230 182.5V235H51.5A51.5 51.5 0 0 1 51.5 131Z"/><path d="M308.5 131H344.5A51.5 51.5 0 0 1 344.5 235H257V182.5A51.5 51.5 0 0 1 308.5 131Z"/></svg>
+    <span>Spacebread</span>
+  </a>
+  <nav class="topnav" aria-label="Site">
+    <a href="/">Story</a>
+    <a href="/journal/" aria-current="page">Journal</a>
+  </nav>
+</header>
+
+<main class="jindex">
+  <div class="jhead">
+    <p class="eyebrow"><b>Journal</b> <span class="sc">Stories in scroll</span></p>
+    <h1><span class="sc">Field notes from the</span> <span class="sc">digital asset economy.</span></h1>
+    <p class="lede">Every story is told in scroll. Pick one.</p>
+  </div>
+  <ol class="posts" id="posts"></ol>
+</main>
+<div class="readout" aria-hidden="true"><span id="count">00</span><em>stories</em><b>Spacebread Journal</b></div>
+<script type="module" src="/js/journal/index.js"></script>
+</body>
+</html>
