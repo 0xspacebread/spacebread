@@ -69,7 +69,7 @@ gold.u.uPix.value = PR;
 gold.points.position.copy(ST.C);
 scene.add(gold.points);
 // D
-const globe = buildGlobe(small ? 30000 : 54000);
+const globe = buildGlobe(small ? 38000 : 70000);
 globe.u.uPix.value = PR;
 globe.points.position.copy(ST.D);
 scene.add(globe.points);
@@ -225,12 +225,11 @@ function frame(now) {
   gold.u.uAlpha.value = sm(3.95, 4.3, s) * (1 - sm(5.2, 5.5, s));
   gold.update(time, sm(4.05, 4.55, s) * (1 - sm(5.15, 5.45, s)), reduce);
 
-  // ---- D: light
+  // ---- D: the Earth in dust, a dot hopping between countries
   globe.u.uAlpha.value = band(s, 5.0, 5.35, 6.15, 6.45);
   globe.u.uT.value = sm(5.1, 5.6, s) * (1 - sm(6.05, 6.4, s));
-  globe.u.uTime.value = time;
   globe.points.visible = globe.u.uAlpha.value > 0.001;
-  globe.points.rotation.y = time * 0.06;
+  if (globe.points.visible) globe.update(time, dt, Math.atan2(camera.position.x - ST.D.x, camera.position.z - ST.D.z) * sm(5.2, 5.6, s) * (1 - sm(6.0, 6.2, s)), reduce);
 
   // ---- E: the institution, lights come up as we arrive
   if (inst) {
