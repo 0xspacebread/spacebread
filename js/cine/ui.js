@@ -1,16 +1,31 @@
 // Scroll -> story position s (0..STORY_LEN). The page never moves: captions fade in and out over the flight.
 // Each time a caption arrives: its type decodes through scrambled glyphs, a burst of glyph rain runs behind it,
 // and the heading glitches (RGB split). The heading also glitches briefly now and then while it is on screen.
-export const STORY_LEN = 9;
-export const ERA_AT = [2.6, 2.97, 3.34, 3.72]; // s where each era's symbol is fully formed
+export const SHIFT = 3.5;                        // length of the digital asset chapter: everything after it starts this much later
+const O0 = 2.3, O1 = 4.05, EXTRA = 0.9;          // Origin gets EXTRA more scroll than its share, so each era has time to be read
+export const TURN = 3.6;                         // length of the three sections between Mobility and Structure (station G)
+export const STORY_LEN = 9 + SHIFT + EXTRA + TURN;
+// the stations after the sideways chapter keep their own count, o. these convert to and from s
+export const toO = (s) => { const x = s - SHIFT; return x < O0 ? x : x < O1 + EXTRA ? O0 + (x - O0) * (O1 - O0) / (O1 - O0 + EXTRA) : x - EXTRA; };
+export const fromO = (o) => SHIFT + (o < O0 ? o : o < O1 ? O0 + (o - O0) * (O1 - O0 + EXTRA) / (O1 - O0) : o + EXTRA);
+export const ERA_AT = [2.6, 2.9, 3.2, 3.5, 3.8]; // o where each Origin symbol is fully formed: the grain scales, then the four eras
+
+// ---- the digital asset chapter runs sideways. h = which panel is centred (0..PANELS-1), resting a while on each.
+export const PANELS = 5, H_AT = 1.55, H_STEP = 0.85;
+export function hOf(s) {
+  const x = Math.min(PANELS - 1, Math.max(0, (s - H_AT) / H_STEP)), i = Math.floor(x), f = x - i;
+  return i + 0.15 * f + 0.85 * f * f * f * (f * (f * 6 - 15) + 10);
+}
 export const story = { target: 0 };
 export const intro = { k: 1 };   // the opening sets this to 0 and back to 1 as the logo lands; gates the hero caption
 
 const root = document.documentElement;
 root.classList.add('js');
 const caps = [...document.querySelectorAll('.cap')];
+const row = document.querySelector('.row'), pans = [...row.querySelectorAll('.pan')], stops = [...row.querySelectorAll('.steps button')];
 const links = [...document.querySelectorAll('.rail button')];
-const eraItems = [...document.querySelectorAll('.eras li')];
+const eraItems = [...document.querySelectorAll('.eras li')], eraText = [...document.querySelectorAll('.era')];
+let era = 0;
 const roN = document.getElementById('roN'), roT = document.getElementById('roT');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -72,7 +87,7 @@ function drawRain(now) {
 
 // ---- caption arrival
 function arrive(cap) {
-  cap.querySelectorAll('.sc').forEach((el, i) => scramble(el, reduce ? 1 : 700 + i * 90));
+  [...cap.querySelectorAll('.sc')].filter((el) => !el.closest('.era:not(.on)')).forEach((el, i) => scramble(el, reduce ? 1 : 700 + i * 90));
   burst();
   glitch(cap, 650);
 }
@@ -81,6 +96,58 @@ function glitch(cap, ms) {
   cap.classList.add('glitching');
   setTimeout(() => cap.classList.remove('glitching'), ms);
 }
+
+// ---- the sideways chapter: its panels slide in from the right as the page scrolls
+let pan = -1;
+const panWas = pans.map(() => false);
+function sideways(on, s) {
+  const h = hOf(s);
+  pans.forEach((el, i) => {
+    const d = i - h, near = Math.abs(d) < 1;
+    el.style.transform = `translate3d(${(d * innerWidth).toFixed(1)}px, 0, 0)`;
+    el.style.opacity = (1 - sm(0.35, 0.9, Math.abs(d))).toFixed(3);
+    el.style.visibility = near ? 'inherit' : 'hidden';
+    const here = on && Math.abs(d) < 0.4;
+    if (here && !panWas[i]) arrive(el);
+    panWas[i] = here;
+  });
+  row.style.setProperty('--h', (h / (PANELS - 1)).toFixed(4));
+  const at = Math.round(h);
+  if (at !== pan) {
+    pan = at;
+    stops.forEach((b, i) => { b.classList.toggle('on', i === at); b.classList.toggle('past', i < at); });
+    if (caps[cur] === row) roT.textContent = pans[at].dataset.title;
+  }
+}
+const inRow = () => story.target > 1.15 && story.target < H_AT + H_STEP * (PANELS - 1) + 0.15;
+const toS = (s) => scrollTo({ top: (s / STORY_LEN) * maxScroll(), behavior: reduce ? 'auto' : 'smooth' });
+stops.forEach((b, i) => b.addEventListener('click', () => toS(H_AT + H_STEP * i)));
+// sideways gestures work here too: trackpad, swipe and arrow keys
+addEventListener('wheel', (e) => {
+  if (!inRow() || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  scrollTo({ top: scrollY + e.deltaX, behavior: 'instant' });
+}, { passive: false });
+let touch = null;
+addEventListener('touchstart', (e) => { const t = e.touches[0]; touch = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, side: null, top: scrollY, at: Math.round(hOf(story.target)), dx: 0 } : null; }, { passive: true });
+addEventListener('touchmove', (e) => {
+  if (!touch || !inRow()) return;
+  const t = e.touches[0], dx = t.clientX - touch.x, dy = t.clientY - touch.y;
+  if (touch.side === null && Math.hypot(dx, dy) > 8) touch.side = Math.abs(dx) > Math.abs(dy);
+  if (!touch.side) return;
+  touch.dx = dx;
+  scrollTo({ top: touch.top - dx * (H_STEP / STORY_LEN) * maxScroll() / innerWidth, behavior: 'instant' });
+}, { passive: true });
+// letting go settles on a panel: the next one after a real swipe, else back where it was
+addEventListener('touchend', () => {
+  if (touch?.side) toS(H_AT + H_STEP * Math.min(PANELS - 1, Math.max(0, touch.at - (Math.abs(touch.dx) > 45 ? Math.sign(touch.dx) : 0))));
+  touch = null;
+}, { passive: true });
+addEventListener('keydown', (e) => {
+  if (!inRow() || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+  const i = Math.round(hOf(story.target)) + (e.key === 'ArrowRight' ? 1 : -1);
+  if (i >= 0 && i < PANELS) { e.preventDefault(); toS(H_AT + H_STEP * i); }
+});
 
 let shown = 0, cur = -1;
 const was = caps.map(() => false);
@@ -98,7 +165,8 @@ function tick() {
     el.style.filter = o < 0.999 ? `blur(${((1 - o) * 6).toFixed(1)}px)` : 'none';
     el.style.visibility = o > 0.001 ? 'visible' : 'hidden';
     const on = o > 0.35;
-    if (on && !was[i]) arrive(el);
+    if (el === row) sideways(on, shown);
+    else if (on && !was[i]) arrive(el);
     was[i] = on;
     if (shown >= a) active = i;
   });
@@ -106,16 +174,23 @@ function tick() {
     cur = active;
     roN.textContent = String(active).padStart(2, '0');
     roT.textContent = caps[active].dataset.title;
+    pan = -1;
     links.forEach((l, i) => l.classList.toggle('on', i === active));
   }
-  let era = -1;
-  ERA_AT.forEach((c, i) => { if (shown >= c - 0.2) era = i; });
-  eraItems.forEach((li, i) => li.classList.toggle('on', i === era));
+  let e = 0;
+  ERA_AT.forEach((c, i) => { if (i && toO(shown) >= c - 0.13) e = i; });   // halfway through the dust's change of shape
+  if (e !== era) { showEra(e); if (caps[cur]?.matches('.origin') && was[cur]) arrive(eraText[e]); }
 }
+function showEra(e) {
+  era = e;
+  eraText.forEach((el, i) => el.classList.toggle('on', i === e));
+  eraItems.forEach((li, i) => li.classList.toggle('on', i === e - 1));   // 0 is the opening line, before the first era
+}
+showEra(0);
 
 // small glitches now and then on whatever caption is up
 (function idleGlitch() {
-  setTimeout(() => { if (caps[cur] && was[cur]) glitch(caps[cur], 260); idleGlitch(); }, 3500 + Math.random() * 4000);
+  setTimeout(() => { if (caps[cur] && was[cur]) glitch(caps[cur] === row ? pans[Math.max(0, pan)] : caps[cur], 260); idleGlitch(); }, 3500 + Math.random() * 4000);
 })();
 
 links.forEach((btn) => btn.addEventListener('click', () => {

@@ -1,10 +1,32 @@
-// Station B. Dust that forms one symbol per era, dispersing between them:
-// 0 a cuneiform tablet (Mesopotamia), 1 pyramids under the sun (Egypt), 2 a coin (Rome), 3 linked blocks (the network).
+// Station B. Dust that forms one symbol per era, dispersing between them: 0 scales weighing grain (the first money),
+// 1 a cuneiform tablet (Mesopotamia), 2 pyramids under the sun (Egypt), 3 a coin (Rome), 4 a dollar sign in a ring of thirteen stars (the US dollar).
 // Symbols are drawn on a 2D canvas, and particles are placed on the lit pixels.
 import * as THREE from 'three';
 import { rng, gaussOf, pointsMaterial } from './fx.js';
 
 const S = 512;
+
+function drawScales(c) {
+  const T = Math.PI * 2;
+  c.lineCap = c.lineJoin = 'round';
+  c.lineWidth = 12; c.beginPath(); c.moveTo(256, 84); c.lineTo(256, 436); c.stroke();
+  c.lineWidth = 10; c.beginPath(); c.moveTo(168, 452); c.lineTo(344, 452); c.moveTo(206, 434); c.lineTo(306, 434); c.stroke();
+  c.beginPath(); c.arc(256, 66, 17, 0, T); c.fill();
+  c.lineWidth = 11; c.beginPath(); c.moveTo(100, 128); c.quadraticCurveTo(256, 88, 412, 128); c.stroke();
+  for (const x of [100, 412]) {
+    c.beginPath(); c.arc(x, 128, 10, 0, T); c.fill();
+    c.lineWidth = 3; c.beginPath(); c.moveTo(x - 80, 318); c.lineTo(x, 132); c.lineTo(x + 80, 318); c.stroke();
+    c.lineWidth = 9; c.beginPath(); c.moveTo(x - 88, 320); c.lineTo(x + 88, 320); c.quadraticCurveTo(x + 62, 374, x, 374); c.quadraticCurveTo(x - 62, 374, x - 88, 320); c.stroke();
+  }
+  // a heap of grain on one side
+  for (let row = 0; row < 5; row++) for (let i = 0; i < 5 - row; i++) {
+    c.save(); c.translate(100 + (i - (4 - row) / 2) * 27, 303 - row * 18); c.rotate((i + row) % 2 ? 0.5 : -0.5);
+    c.beginPath(); c.ellipse(0, 0, 11, 6, 0, 0, T); c.fill(); c.restore();
+  }
+  // the weight on the other
+  c.beginPath(); c.moveTo(370, 308); c.lineTo(382, 246); c.lineTo(442, 246); c.lineTo(454, 308); c.closePath(); c.fill();
+  c.lineWidth = 8; c.beginPath(); c.arc(412, 232, 14, 0, T); c.stroke();
+}
 
 export function drawTablet(c, r) {
   c.lineWidth = 12; c.lineJoin = 'round';
@@ -79,7 +101,28 @@ export function drawBlocks(c) {
   for (const [x, y] of [[30, 440], [180, 470], [330, 470], [482, 440], [256, 60]]) { c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); }
 }
 
-function samplePixels(draw) {
+export function dollarSign(c, x, y, k) {
+  c.save(); c.translate(x, y); c.scale(k, k); c.translate(-256, -256);
+  c.lineWidth = 34; c.lineCap = 'butt'; c.beginPath();
+  c.moveTo(322, 196); c.bezierCurveTo(312, 158, 284, 148, 256, 148); c.bezierCurveTo(214, 148, 188, 170, 188, 202);
+  c.bezierCurveTo(188, 284, 328, 230, 328, 312); c.bezierCurveTo(328, 346, 298, 366, 256, 366); c.bezierCurveTo(222, 366, 194, 352, 184, 312);
+  c.stroke();
+  c.lineWidth = 15; c.beginPath(); c.moveTo(256, 106); c.lineTo(256, 408); c.stroke();
+  c.restore();
+}
+
+function drawDollar(c) {
+  for (let i = 0; i < 13; i++) {                      // thirteen stars, as on the first US coins
+    const a = i / 13 * Math.PI * 2 - Math.PI / 2, x = 256 + Math.cos(a) * 218, y = 256 + Math.sin(a) * 218;
+    c.beginPath();
+    for (let k = 0; k < 10; k++) { const q = k / 10 * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? 10 : 25; c.lineTo(x + Math.cos(q) * rr, y + Math.sin(q) * rr); }
+    c.closePath(); c.fill();
+  }
+  c.lineWidth = 3; c.beginPath(); c.arc(256, 256, 176, 0, Math.PI * 2); c.stroke();
+  dollarSign(c, 256, 256, 1);
+}
+
+export function samplePixels(draw) {
   const cv = document.createElement('canvas'); cv.width = cv.height = S;
   const c = cv.getContext('2d');
   c.fillStyle = c.strokeStyle = '#fff';
@@ -89,15 +132,16 @@ function samplePixels(draw) {
   return lit;
 }
 
+export const ERA_CLOUD = 5;
 const VERT = /* glsl */`
 uniform float uTime, uT, uPix, uAlpha;
 uniform int uA, uB;
-attribute vec3 aS0, aS1, aS2, aS3, aCloud;
+attribute vec3 aS0, aS1, aS2, aS3, aS4, aCloud;
 attribute vec4 aSeed;
 varying vec3 vC;
 varying float vA;
 vec3 at(int i){
-  if (i == 0) return aS0; if (i == 1) return aS1; if (i == 2) return aS2; if (i == 3) return aS3;
+  if (i == 0) return aS0; if (i == 1) return aS1; if (i == 2) return aS2; if (i == 3) return aS3; if (i == 4) return aS4;
   float a = uTime * 0.05 + aSeed.x * 6.2832;
   return vec3(aCloud.x * cos(a) - aCloud.z * sin(a), aCloud.y, aCloud.x * sin(a) + aCloud.z * cos(a));
 }
@@ -116,10 +160,11 @@ void main(){
   vA = uAlpha * (0.32 + 0.3 * aSeed.z);
 }`;
 
-export function buildEras(N) {
+// draws: up to five symbols; the origin eras unless told otherwise (turn.js uses the same dust)
+export function buildEras(N, draws) {
   const r = rng(13), gauss = gaussOf(r);
   const font = 'Georgia, "Times New Roman", serif';
-  const sets = [samplePixels((c) => drawTablet(c, rng(3))), samplePixels(drawPyramids), samplePixels((c) => drawCoin(c, font)), samplePixels(drawBlocks)];
+  const sets = draws ? draws.map(samplePixels) : [samplePixels(drawScales), samplePixels((c) => drawTablet(c, rng(3))), samplePixels(drawPyramids), samplePixels((c) => drawCoin(c, font)), samplePixels(drawDollar)];
   const W = 9.5;
   const attrs = sets.map(() => new Float32Array(N * 3));
   const cloud = new Float32Array(N * 3), seed = new Float32Array(N * 4);
@@ -138,7 +183,7 @@ export function buildEras(N) {
   attrs.forEach((a, k) => g.setAttribute('aS' + k, new THREE.BufferAttribute(a, 3)));
   g.setAttribute('aCloud', new THREE.BufferAttribute(cloud, 3));
   g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
-  const u = { uTime: { value: 0 }, uT: { value: 0 }, uPix: { value: 1 }, uAlpha: { value: 0 }, uA: { value: 4 }, uB: { value: 4 } };
+  const u = { uTime: { value: 0 }, uT: { value: 0 }, uPix: { value: 1 }, uAlpha: { value: 0 }, uA: { value: ERA_CLOUD }, uB: { value: ERA_CLOUD } };
   const points = new THREE.Points(g, pointsMaterial(u, VERT));
   points.frustumCulled = false;
   return { points, u };

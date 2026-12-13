@@ -3,11 +3,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { story, intro, STORY_LEN, ERA_AT } from './ui.js';
+import { story, intro, STORY_LEN, ERA_AT, TURN, toO, fromO, H_AT, H_STEP, PANELS, hOf } from './ui.js';
 import { crumbNormalMap, studioEnv } from '../textures.js';
 import { sm, band } from './fx.js';
 import { buildEntry, ENTRY_SECONDS } from './entry.js';
-import { buildEras } from './eras.js';
+import { buildBitcoin, CLOUD } from './bitcoin.js';
+import { buildEras, ERA_CLOUD } from './eras.js';
+import { TURN_SYMBOLS } from './turn.js';
 import { buildGold } from './gold.js';
 import { buildGlobe } from './globe.js';
 import { buildInstitution } from './building.js';
@@ -37,13 +39,16 @@ const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 24
 
 // ---- stations along the journey
 const ST = {
-  A: new THREE.Vector3(0, 0, 0),        // stardust loaf -> the logo
+  A: new THREE.Vector3(0, 0, 0),        // the logo, then the bitcoin coin in its place
+  H: new THREE.Vector3(80, 0, 0),       // the far end of the sideways row that starts at A
   B: new THREE.Vector3(-38, 8, -70),    // origin: symbols of the eras
   C: new THREE.Vector3(35, -6, -150),   // across time: gold
   D: new THREE.Vector3(-10, 12, -235),  // across space: light
-  E: new THREE.Vector3(0, -5, -320),    // structure: the institution
-  F: new THREE.Vector3(0, 15, -400),    // the close: the logo in dust, in front of the sunrise
+  G: new THREE.Vector3(34, 2, -325),    // the turn: debasement, institutions, ecosystems
+  E: new THREE.Vector3(0, -5, -420),    // structure: the institution
+  F: new THREE.Vector3(0, 15, -500),    // the close: the logo in dust, in front of the sunrise
 };
+['B', 'C', 'D', 'G', 'E', 'F'].forEach((k) => ST[k].add(ST.H));   // the rest of the route starts where the row ends
 
 const env = studioEnv(renderer);
 const nmap = crumbNormalMap(512);
@@ -58,6 +63,10 @@ let tI = reduce ? 2 : -0.08;
 intro.k = reduce ? 1 : 0;
 const core = new THREE.PointLight(0xff5c00, 0, 10, 1.6);
 scene.add(core);
+// A -> H
+const coin = buildBitcoin(small ? 26000 : 46000);
+coin.u.uPix.value = PR;
+scene.add(coin.points);
 // B
 const eras = buildEras(small ? 24000 : 42000);
 eras.u.uPix.value = PR;
@@ -73,6 +82,10 @@ const globe = buildGlobe(small ? 38000 : 70000);
 globe.u.uPix.value = PR;
 globe.points.position.copy(ST.D);
 scene.add(globe.points);
+// G
+const turn = buildEras(small ? 26000 : 46000, TURN_SYMBOLS);
+turn.u.uPix.value = PR;
+scene.add(turn.points);
 // E (async: waits for the font used in the inscription)
 let inst = null;
 buildInstitution(small ? 50000 : 90000).then((b) => { inst = b; b.u.uPix.value = PR; b.points.position.copy(ST.E); scene.add(b.points); });
@@ -128,12 +141,15 @@ addEventListener('resize', () => {
 // ---- the flight. p/l are offsets from a station; sx shifts the picture right of the captions.
 const K = (s, st, p, l, fov, roll, sx) => ({ s, p: ST[st].clone().add(new THREE.Vector3(...p)), l: ST[st].clone().add(new THREE.Vector3(...l)), fov, roll, sx });
 const via = (s, a, b, f, off, look, fov, roll) => ({ s, p: ST[a].clone().lerp(ST[b], f).add(new THREE.Vector3(...off)), l: look, fov, roll, sx: 0 });
+const ROW_FIT = [[0.94, 0], [0.66, 1.3], [0.78, 1.1], [0.68, 1.2], [0.84, 0.6]];   // portrait: size and lift per panel
+const ROW0 = 1.3, ROW1 = H_AT + H_STEP * (PANELS - 1) + 0.2;   // the sideways stretch, A to H
 const KEYS = [
   K(0.0, 'A', [3.2, -0.8, 11.2], [0.25, 0, 0], 30, 0.04, 0.2),
   K(0.6, 'A', [1.4, -0.3, 8.0], [0.3, 0, 0], 27, 0, 0.14),
-  K(1.05, 'A', [0.4, 0.1, 9.6], [0.3, 0, 0], 31, -0.02, 0.12),
-  K(1.6, 'A', [0, 0, 12.5], [0.2, 0, 0], 30, 0, 0.18),
-  via(2.1, 'A', 'B', 0.15, [-9, 4, 3], ST.A.clone().lerp(ST.B, 0.7), 46, -0.28),
+  K(ROW0, 'A', [0, 0.4, 17], [0, 0, 0], 36, 0, 0.2),
+  K(ROW1, 'H', [0, 0.4, 17], [0, 0, 0], 36, 0, 0.2),
+  ...[
+  via(2.1, 'H', 'B', 0.15, [-9, 4, 3], ST.H.clone().lerp(ST.B, 0.7), 46, -0.28),
   K(2.6, 'B', [4, 1.2, 17], [0, 0, 0], 36, 0.03, 0.2),
   K(3.85, 'B', [-2.5, 0.4, 15.5], [0, 0, 0], 36, -0.02, 0.2),
   via(4.15, 'B', 'C', 0.5, [0, 7, 12], ST.C.clone(), 50, 0.22),
@@ -142,13 +158,20 @@ const KEYS = [
   via(5.25, 'C', 'D', 0.5, [-6, 5, 9], ST.D.clone(), 50, -0.2),
   K(5.65, 'D', [3, 2, 21], [0, 0, 0], 40, 0.05, 0.16),
   K(6.0, 'D', [-4, 3, 19], [0, 0, 0], 40, -0.05, 0.16),
-  via(6.3, 'D', 'E', 0.55, [8, 8, 30], ST.E.clone().add(new THREE.Vector3(0, 6, 0)), 46, 0.12),
+  ].map((k) => ({ ...k, s: fromO(k.s) })),
+  via(10.72, 'D', 'G', 0.5, [-6, 5, 13], ST.G.clone(), 48, 0.14),
+  K(11.2, 'G', [4, 1.2, 18], [0, 0, 0], 37, 0.03, 0.2),
+  K(12.5, 'G', [0, 1.6, 17], [0, 0, 0], 37, 0, 0.2),
+  K(13.8, 'G', [-3.5, 0.4, 16.5], [0, 0, 0], 37, -0.02, 0.2),
+  ...[
+  via(6.3, 'G', 'E', 0.5, [8, 8, 30], ST.E.clone().add(new THREE.Vector3(0, 6, 0)), 46, 0.12),
   K(6.8, 'E', [14, 3.5, 40], [1, 6, 0], 32, 0, 0.16),
   K(7.35, 'E', [-6, 2.6, 27], [0, 7.4, 0], 30, 0, 0.16),
   K(8.0, 'E', [0, 6, 52], [0, 7, 0], 30, 0, 0.18),
   via(8.5, 'E', 'F', 0.45, [-10, 10, 40], ST.F.clone(), 44, -0.14),
   K(8.85, 'F', [-3, 1.5, 40], [0, 0, 0], 32, 0.02, 0.2),
-  K(STORY_LEN, 'F', [0, 0, 38], [0, 0, 0], 30, 0, 0.2),
+  K(9, 'F', [0, 0, 38], [0, 0, 0], 30, 0, 0.2),
+  ].map((k) => ({ ...k, s: fromO(k.s) + TURN })),
 ];
 const posCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => k.p), false, 'centripetal');
 const lookCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => k.l), false, 'centripetal');
@@ -159,9 +182,15 @@ function flight(s) {
   const a = KEYS[i], b = KEYS[i + 1];
   let u = Math.min(1, Math.max(0, (s - a.s) / (b.s - a.s)));
   u = u * u * (3 - 2 * u);
-  const t = (i + u) / (KEYS.length - 1);
-  posCurve.getPoint(t, camP);
-  lookCurve.getPoint(t, camL);
+  if (a.s === ROW0) {                             // sideways: straight along the row, backing off a little between panels
+    const h = hOf(s), e = Math.sin((h % 1) * Math.PI);
+    camP.lerpVectors(a.p, b.p, h / (PANELS - 1)); camP.z += 1.6 * e;
+    camL.lerpVectors(a.l, b.l, h / (PANELS - 1));
+  } else {
+    const t = (i + u) / (KEYS.length - 1);
+    posCurve.getPoint(t, camP);
+    lookCurve.getPoint(t, camL);
+  }
   return { fov: a.fov + (b.fov - a.fov) * u, roll: a.roll + (b.roll - a.roll) * u, sx: a.sx + (b.sx - a.sx) * u };
 }
 
@@ -186,82 +215,119 @@ function frame(now) {
   intro.k = sm(0.85, 1.0, tI);
   const hit = reduce ? 0 : band(tI, 0.74, 0.8, 0.84, 1.0);         // the arrival: flash + shake
   const fuse = land;
-  open.mark.visible = s < 2.6;
-  const shake = 0.07 * hit + (reduce ? 0 : 0.045 * band(s, 1.15, 1.25, 1.3, 1.5));
+  open.mark.visible = s < 1.8;
+  const shake = 0.07 * hit;
   const idle = reduce ? 0 : land;
   open.mark.rotation.y = (Math.sin(time * 0.27) * 0.14 + px * 0.3) * idle;
   open.mark.rotation.x = (Math.sin(time * 0.21) * 0.05 + py * 0.16) * idle;
   core.position.copy(open.holder.position);
-  // on scroll the logo burns away into embers (v1's fire), then they fly back and it re-forms with a flash
-  const D = sm(0.06, 0.8, s) * (1 - sm(0.95, 1.35, s));
-  const reform = reduce ? 0 : band(s, 1.12, 1.28, 1.32, 1.55);
-  open.embers.u.uD.value = D; open.embers.u.uTime.value = time;
+  // on scroll the logo burns away into embers, and the dust gathers into the bitcoin coin in its place
+  const D = sm(0.06, 0.8, s);
+  open.embers.u.uD.value = D; open.embers.u.uTime.value = time; open.embers.u.uFade.value = 1 - sm(0.9, 1.6, s);
   open.embers.pts.visible = D > 0.001;
-  open.blocks.forEach((b) => {
-    b.mat.userData.u.uDissolve.value = D;
-    b.mat.userData.u.uHot.value = Math.max(b.mat.userData.u.uHot.value, 0.5 * reform);
-  });
-  core.intensity = s < 1.6 ? 2 * (1 - land) * sm(0.1, 0.4, tI) + 30 * hit + 3 * D + 24 * reform : 0;
+  open.blocks.forEach((b) => { b.mat.userData.u.uDissolve.value = D * 1.02; });
+  core.intensity = s < 1.6 ? 2 * (1 - land) * sm(0.1, 0.4, tI) + 30 * hit + 3 * D * (1 - sm(0.8, 1.4, s)) : 0;
+  const h = hOf(s);
   eclA.u.uCore.value = land * Math.pow(1 - D, 3);
-  eclA.u.uI.value = land * (1 - 0.8 * D) * (1 - sm(1.9, 2.4, s)) + 1.2 * hit + 0.9 * reform;
+  eclA.u.uI.value = land * (1 - 0.8 * D) * (1 - sm(0.2, 0.8, h)) + 1.2 * hit;
 
+  // ---- A -> H: the sideways chapter. the dust leaps from each panel's symbol to the next
+  const cu = coin.u, i0 = Math.min(PANELS - 2, Math.floor((s - H_AT) / H_STEP)), END = H_AT + H_STEP * (PANELS - 1);
+  cu.uTime.value = time;
+  cu.uRot.value = reduce ? -0.25 : Math.sin(time * 0.35) * 0.34 - 0.1 + px * 0.25;
+  cu.uAlpha.value = sm(0.35, 0.8, s) * (1 - sm(END + 0.45, END + 0.85, s));
+  coin.points.visible = cu.uAlpha.value > 0.001;
+  if (s < H_AT) { cu.uA.value = CLOUD; cu.uB.value = 0; cu.uT.value = sm(0.5, 1.3, s); }
+  else if (s >= END) { cu.uA.value = PANELS - 1; cu.uB.value = CLOUD; cu.uT.value = sm(END + 0.2, END + 0.75, s); }
+  else { cu.uA.value = i0; cu.uB.value = i0 + 1; cu.uT.value = sm(0.2, 0.8, (s - H_AT) / H_STEP - i0); }
+
+  // from here on, the stations keep their own count: o = s without the sideways chapter
+  const o = toO(s);
   // ---- B: era symbols. scattered -> tablet -> pyramids -> coin -> blocks -> scattered
   const eu = eras.u;
   eu.uTime.value = time;
-  eu.uAlpha.value = sm(2.0, 2.35, s) * (1 - sm(4.1, 4.4, s));
+  eu.uAlpha.value = sm(2.0, 2.35, o) * (1 - sm(4.1, 4.4, o));
   eras.points.visible = eu.uAlpha.value > 0.001;
   {
-    const c = ERA_AT;
-    let A = 4, B = 4, T = 0;
-    if (s < c[0]) { A = 4; B = 0; T = sm(2.2, c[0] - 0.05, s); }
-    else if (s >= c[3]) { A = 3; B = 4; T = sm(c[3] + 0.18, c[3] + 0.5, s); }
-    else { for (let i = 0; i < 3; i++) if (s >= c[i] && s < c[i + 1]) { A = i; B = i + 1; T = sm(c[i] + 0.1, c[i + 1] - 0.08, s); } }
+    const c = ERA_AT, last = c.length - 1;
+    let A = ERA_CLOUD, B = ERA_CLOUD, T = 0;
+    if (o < c[0]) { B = 0; T = sm(2.2, c[0] - 0.05, o); }
+    else if (o >= c[last]) { A = last; T = sm(c[last] + 0.14, c[last] + 0.46, o); }
+    else { for (let i = 0; i < last; i++) if (o >= c[i] && o < c[i + 1]) { A = i; B = i + 1; T = sm(c[i] + 0.07, c[i + 1] - 0.07, o); } }
     eu.uA.value = A; eu.uB.value = B; eu.uT.value = T;
   }
   eras.points.rotation.y = Math.sin(time * 0.2) * 0.12 + px * 0.2;
 
   // ---- C: gold
-  gold.points.visible = s > 3.9 && s < 5.6;
-  gold.u.uAlpha.value = sm(3.95, 4.3, s) * (1 - sm(5.2, 5.5, s));
-  gold.update(time, sm(4.05, 4.55, s) * (1 - sm(5.15, 5.45, s)), reduce);
+  gold.points.visible = o > 3.9 && o < 5.6;
+  gold.u.uAlpha.value = sm(3.95, 4.3, o) * (1 - sm(5.2, 5.5, o));
+  gold.update(time, sm(4.05, 4.55, o) * (1 - sm(5.15, 5.45, o)), reduce);
 
   // ---- D: the Earth in dust, a dot hopping between countries
-  globe.u.uAlpha.value = band(s, 5.0, 5.35, 6.15, 6.45);
-  globe.u.uT.value = sm(5.1, 5.6, s) * (1 - sm(6.05, 6.4, s));
+  globe.u.uAlpha.value = band(o, 5.0, 5.35, 6.15, 6.45);
+  globe.u.uT.value = sm(5.1, 5.6, o) * (1 - sm(6.05, 6.4, o));
   globe.points.visible = globe.u.uAlpha.value > 0.001;
-  if (globe.points.visible) globe.update(time, dt, Math.atan2(camera.position.x - ST.D.x, camera.position.z - ST.D.z) * sm(5.2, 5.6, s) * (1 - sm(6.0, 6.2, s)), reduce);
+  if (globe.points.visible) globe.update(time, dt, Math.atan2(camera.position.x - ST.D.x, camera.position.z - ST.D.z) * sm(5.2, 5.6, o) * (1 - sm(6.0, 6.2, o)), reduce);
 
+  // ---- G: the turn. scattered -> crumbling dollar -> institutions -> ecosystem -> scattered (in s, with the captions)
+  const gu = turn.u;
+  gu.uTime.value = time;
+  gu.uAlpha.value = band(s, 10.65, 10.95, 14.2, 14.6);
+  turn.points.visible = gu.uAlpha.value > 0.001;
+  {
+    const [A, B, T] = s < 11.4 ? [ERA_CLOUD, 0, sm(10.7, 11.15, s)] : s < 12.5 ? [0, 1, sm(11.65, 12.2, s)] : s < 13.6 ? [1, 2, sm(12.75, 13.3, s)] : [2, ERA_CLOUD, sm(13.95, 14.45, s)];
+    gu.uA.value = A; gu.uB.value = B; gu.uT.value = T;
+  }
+  turn.points.rotation.y = Math.sin(time * 0.2) * 0.12 + px * 0.2;
+
+  // from Structure on, the count is n = o without the turn
+  const n = o - TURN;
   // ---- E: the institution, lights come up as we arrive
   if (inst) {
-    inst.points.visible = s > 5.9;
-    inst.u.uAlpha.value = sm(5.95, 6.3, s);
-    inst.u.uT.value = sm(6.1, 6.8, s);
+    inst.points.visible = n > 5.9;
+    inst.u.uAlpha.value = sm(5.95, 6.3, n);
+    inst.u.uT.value = sm(6.1, 6.8, n);
     inst.u.uTime.value = time;
     inst.u.uSheen.value = -2 + ((time * 0.12) % 1) * 18;
   }
-  eclE.u.uI.value = 0.55 * sm(6.3, 7.0, s) * (1 - sm(8.1, 8.6, s));
-  if (inst) inst.points.visible = s > 5.9 && s < 8.8;
+  eclE.u.uI.value = 0.55 * sm(6.3, 7.0, n) * (1 - sm(8.1, 8.6, n));
+  if (inst) inst.points.visible = n > 5.9 && n < 8.8;
 
   // ---- F: the close, the logo gathers out of dust in front of the sunrise
-  signal.u.uAlpha.value = sm(8.15, 8.5, s);
-  signal.u.uT.value = sm(8.3, 8.9, s);
+  signal.u.uAlpha.value = sm(8.15, 8.5, n);
+  signal.u.uT.value = sm(8.3, 8.9, n);
   signal.u.uTime.value = time;
   signal.u.uSheen.value = -8 + ((time * 0.16) % 1) * 18;
-  signal.points.visible = s > 8.1;
+  signal.points.visible = n > 8.1;
   signal.points.rotation.y = (Math.sin(time * 0.27) * 0.1 + px * 0.2) * (reduce ? 0 : 1);
   signal.points.rotation.x = (Math.sin(time * 0.21) * 0.04 + py * 0.1) * (reduce ? 0 : 1);
-  eclF.u.uCore.value = 0.45 * sm(8.7, 8.95, s);
-  eclF.u.uI.value = 0.75 * sm(8.4, 8.9, s);
-  eclF.m.visible = s > 8.1;
+  eclF.u.uCore.value = 0.45 * sm(8.7, 8.95, n);
+  eclF.u.uI.value = 0.75 * sm(8.4, 8.9, n);
+  eclF.m.visible = n > 8.1;
 
   // ---- camera
   const f = flight(s);
   const aspect = innerWidth / innerHeight, portrait = aspect < 1;
   let dist = Math.max(1, (portrait ? 0.82 : 1.45) / aspect);
-  if (portrait && s < 1.6) dist *= 1.3;
+  if (portrait) dist *= 1 + 0.3 * (1 - sm(0.6, 1.2, s));
   let sx = f.sx;
   if (aspect < 1.5) sx *= Math.max(0, (aspect - 1) / 0.5);
-  camP.sub(camL).multiplyScalar(dist).add(camL);
+  camP.sub(camL).multiplyScalar(dist);
+  // panels are exactly one screen apart, so the symbols and the captions slide as one
+  const wide = 2 * camP.length() * Math.tan(f.fov * Math.PI / 360) * aspect;
+  coin.points.position.x = Math.min(ST.H.x, Math.max(0, camL.x));
+  if (s >= END) coin.points.position.x = ST.H.x;
+  // on a phone the captions sit under the symbols, so each one shrinks and lifts to clear its own text
+  const p0 = Math.floor(h), p1 = Math.min(PANELS - 1, p0 + 1), fit = (k) => (portrait ? ROW_FIT[p0][k] + (ROW_FIT[p1][k] - ROW_FIT[p0][k]) * (h - p0) : 1 - k);
+  const size = fit(0);
+  coin.points.scale.setScalar(size); coin.points.position.y = fit(1) * camP.length() / 30;
+  cu.uOffA.value = cu.uA.value === CLOUD ? 0 : (cu.uA.value - h) * wide / size;
+  cu.uOffB.value = cu.uB.value === CLOUD ? 0 : (cu.uB.value - h) * wide / size;
+  camP.add(camL);
+  gold.points.scale.setScalar(portrait ? 0.74 : 1); gold.points.position.y = ST.C.y + (portrait ? 0.5 : 0);
+  globe.points.scale.setScalar(portrait ? 0.66 : 0.88); globe.points.position.y = ST.D.y + (portrait ? 1.3 : 0);
+  turn.points.scale.setScalar(portrait ? 0.6 : 1); turn.points.position.set(ST.G.x, ST.G.y + (portrait ? 1.4 : 0), ST.G.z);
+  eras.points.scale.setScalar(portrait ? 0.64 : 1); eras.points.position.y = ST.B.y + (portrait ? 1.0 : 0);
   if (!reduce) {
     camP.x += Math.sin(time * 0.17) * 0.12 + Math.sin(time * 31) * shake;
     camP.y += Math.sin(time * 0.13) * 0.08 + Math.sin(time * 27 + 2) * shake;

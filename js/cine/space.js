@@ -50,9 +50,9 @@ export function buildSpace(PR) {
 
   // dust along the whole route: this is what makes the flight feel like movement
   {
-    const n = 9000, pos = new Float32Array(n * 3), sz = new Float32Array(n);
+    const n = 16000, pos = new Float32Array(n * 3), sz = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      pos.set([(Math.random() * 2 - 1) * 80, (Math.random() * 2 - 1) * 40, 40 - Math.random() * 400], i * 3);
+      pos.set([-80 + Math.random() * 250, (Math.random() * 2 - 1) * 40, 40 - Math.random() * 500], i * 3);
       sz[i] = Math.random();
     }
     const g = new THREE.BufferGeometry();

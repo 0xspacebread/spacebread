@@ -206,7 +206,7 @@ export function buildGlobe(N) {
   };
   const points = new THREE.Points(g, pointsMaterial(u, VERT));
   points.frustumCulled = false;
-  points.scale.setScalar(0.88);   // clear of the caption
+  points.scale.setScalar(0.88);   // clear of the caption (main.js sets this per screen shape)
 
   // longitudes unwrapped eastward, so the globe keeps turning the same way round
   const lonAt = [ROUTE[0][0]];

@@ -57,7 +57,7 @@ void main(){
 // Embers: points on the logo's surface that peel off exactly where it burns (same noise as the mark's dissolve),
 // blow away and cool; when the burn reverses they fly back and the surface closes over them.
 const EMBER_VERT = /* glsl */`
-uniform float uD, uTime, uPix;
+uniform float uD, uTime, uPix, uFade;
 attribute vec3 aVel;
 attribute vec4 aSeed;   // seed, size, -, -
 varying vec3 vC;
@@ -74,7 +74,7 @@ void main(){
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = min(uPix * (0.5 + aSeed.y) * 16.0 * (1.0 - 0.4 * e) / -mv.z, 12.0 * uPix);
-  vA = e > 0.0 ? (1.0 - 0.55 * e) * 0.9 : 0.0;
+  vA = e > 0.0 ? (1.0 - 0.55 * e) * 0.9 * uFade : 0.0;
 }`;
 
 function buildEmbers(geoms, N, r, gauss) {
@@ -91,7 +91,7 @@ function buildEmbers(geoms, N, r, gauss) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('aVel', new THREE.BufferAttribute(vel, 3));
   g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
-  const u = { uD: { value: 0 }, uTime: { value: 0 }, uPix: { value: 1 } };
+  const u = { uD: { value: 0 }, uTime: { value: 0 }, uPix: { value: 1 }, uFade: { value: 1 } };
   const pts = new THREE.Points(g, pointsMaterial(u, EMBER_VERT));
   pts.frustumCulled = false;
   return { pts, u };
