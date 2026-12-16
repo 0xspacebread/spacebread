@@ -5,10 +5,47 @@
 //   cover     the shape on the Journal index when the post is hovered
 //   chapters  [{ shape, eyebrow, title, body }]  body is HTML (paragraphs, <strong>, links)
 //   shape     see js/journal/shapes.js: mark, wheat, tablet, pyramids, coin, blocks, spike, decay, rise,
-//             rings, columns, grid, network, cloud, or "text:WORDS" (use | for a line break, e.g. "text:SUPPLY|SCHEDULE")
+//             rings, columns, grid, network, cloud, bitcoin, paper, bank, ledger, tokens, dollar, gold, earth, debased,
+//             institutions, ecosystem, or "text:WORDS" (use | for a line break, e.g. "text:SUPPLY|SCHEDULE")
 //   sample    true marks placeholder posts written from the site's own copy; delete or replace them
 
 export const POSTS = [
+  {
+    slug: 'a-story-of-money',
+    title: 'A story of money.',
+    dek: 'What bitcoin started, what gold got right, and what new value still needs.',
+    date: '2026-12-15',
+    tag: 'Money',
+    cover: 'bitcoin',
+    chapters: [
+      { shape: 'bitcoin', eyebrow: 'Money', title: 'A story of money.',
+        body: '<p>What bitcoin started, what gold got right, and what new value still needs.</p>' },
+      { shape: 'ledger', eyebrow: 'Digital assets', title: 'A new form of value.',
+        body: '<p>Crypto is value that lives on a network. Anyone can hold it, send it and verify it, without asking for permission. It began with one asset: Bitcoin.</p>' },
+      { shape: 'paper', eyebrow: 'The invention', title: 'It started with nine pages.',
+        body: '<p>Someone using the name Satoshi Nakamoto published a short paper describing electronic cash that people could send straight to each other.</p><dl class="facts"><div><dt>31 October 2008</dt><dd>The Bitcoin white paper is published.</dd></div><div><dt>3 January 2009</dt><dd>The first block is created.</dd></div></dl>' },
+      { shape: 'bank', eyebrow: 'Why it was created', title: 'Trust had broken.',
+        body: '<p>In 2008 major banks failed and governments stepped in to rescue others. Bitcoin’s first block carries a newspaper headline from that moment.</p><dl class="facts"><div><dt>Written in the first block</dt><dd>“Chancellor on brink of second bailout for banks”<br>The Times, 3 January 2009</dd></div></dl>' },
+      { shape: 'blocks', eyebrow: 'The problem', title: 'Value without a middleman.',
+        body: '<p>Anything digital can be copied, so digital money needed a company in the middle to make sure nobody spent it twice. Bitcoin gives that job to a network that keeps one shared ledger.</p><dl class="facts"><div><dt>21 million</dt><dd>The most bitcoin there will ever be, set in its code.</dd></div></dl>' },
+      { shape: 'tokens', eyebrow: 'Sustenance', title: 'Little pieces of sustenance.',
+        body: '<p>Crypto is a story of money, but it isn’t treated as money in the traditional sense. We see each token as a small piece of value from its own ecosystem, one that can grow as more of it spreads throughout the world.</p><p>It wouldn’t be the first time. <a href="/journal/the-first-money-was-bread/">The first money was bread.</a></p>' },
+      { shape: 'dollar', eyebrow: '1792', title: 'The US dollar.',
+        body: '<p>The Coinage Act of 1792 made the dollar the money of a new country, and defined it as a set weight of silver or gold. Money still stood for something you could hold.</p>' },
+      { shape: 'gold', eyebrow: 'Across Time', title: 'Durability.',
+        body: '<p>Gold doesn’t rust, rot or fade, so it could carry value across centuries. That made it something to build money on. For generations the dollar was pegged to gold, and each one stood for a fixed amount of it.</p><dl class="facts"><div><dt>1900</dt><dd>The Gold Standard Act sets the dollar’s value in gold alone.</dd></div><div><dt>1971</dt><dd>The United States stops exchanging dollars for gold, even for other governments.</dd></div></dl>' },
+      { shape: 'earth', eyebrow: 'Across Space', title: 'Mobility.',
+        body: '<p>Gold lasts, but it doesn’t travel well. It is heavy, slow to ship and costly to guard. Crypto builds on what gold got right: it is designed to be durable, and it can also move.</p><dl class="facts"><div><dt>Durable like gold</dt><dd>Bitcoin’s supply is limited by code, and copies of its ledger are kept around the world.</dd></div><div><dt>Mobile unlike gold</dt><dd>It can be sent across borders in minutes, without moving anything physical.</dd></div></dl>' },
+      { shape: 'debased', eyebrow: 'Inflation', title: 'Debasement.',
+        body: '<p>When new money is created faster than the value behind it, every unit buys a little less. Rulers once did it by mixing cheap metal into coins. Today the supply can simply grow, and people feel it as inflation.</p><dl class="facts"><div><dt>Rome</dt><dd>Within 300 years, its silver coin went from almost pure to about 5 percent silver.</dd></div><div><dt>Since 1971</dt><dd>A dollar today buys about what 12 cents bought then.</dd></div></dl>' },
+      { shape: 'institutions', eyebrow: 'Institutions', title: 'Stability takes many hands.',
+        body: '<p>With no metal behind it, modern money rests on trust. Keeping the dollar and other currencies “stable” takes a long chain of institutions and intermediaries.</p><dl class="facts roles"><div><dt>Central banks</dt><dd>Set rates and steer the supply</dd></div><div><dt>Treasuries</dt><dd>Borrow and spend for the state</dd></div><div><dt>Banks</dt><dd>Create new money when they lend</dd></div><div><dt>Clearing houses</dt><dd>Settle what banks owe each other</dd></div><div><dt>Regulators</dt><dd>Write the rules and enforce them</dd></div></dl>' },
+      { shape: 'ecosystem', eyebrow: 'Ecosystems', title: 'New value needs institutions.',
+        body: '<p>Bitcoin removed the middleman from moving value. It didn’t remove the need for healthy markets. For token ecosystems to thrive, someone has to build what surrounds them.</p><dl class="facts roles"><div><dt>Market structure</dt><dd>Fair rules and clear prices</dd></div><div><dt>Liquidity</dt><dd>Enough buyers and sellers</dd></div><div><dt>Custody</dt><dd>Safe places to hold assets</dd></div><div><dt>Stewardship</dt><dd>Supply managed for the long run</dd></div></dl>' },
+      { shape: 'mark', eyebrow: 'Spacebread', title: 'Across Time. Across Space.',
+        body: '<p>That is the work Spacebread is here to do: build the structure that keeps value durable while letting it move. <a href="/">See what we do.</a></p>' },
+    ],
+  },
   {
     slug: 'structure-before-scale',
     title: 'Structure before scale.',

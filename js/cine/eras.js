@@ -1,32 +1,9 @@
-// Station B. Dust that forms one symbol per era, dispersing between them: 0 scales weighing grain (the first money),
-// 1 a cuneiform tablet (Mesopotamia), 2 pyramids under the sun (Egypt), 3 a coin (Rome), 4 a dollar sign in a ring of thirteen stars (the US dollar).
-// Symbols are drawn on a 2D canvas, and particles are placed on the lit pixels.
+// Symbols drawn on a 2D canvas and built out of dust (particles on the lit pixels), dispersing between them.
+// The history symbols below are used by the Journal's stories (js/journal/shapes.js).
 import * as THREE from 'three';
 import { rng, gaussOf, pointsMaterial } from './fx.js';
 
 const S = 512;
-
-function drawScales(c) {
-  const T = Math.PI * 2;
-  c.lineCap = c.lineJoin = 'round';
-  c.lineWidth = 12; c.beginPath(); c.moveTo(256, 84); c.lineTo(256, 436); c.stroke();
-  c.lineWidth = 10; c.beginPath(); c.moveTo(168, 452); c.lineTo(344, 452); c.moveTo(206, 434); c.lineTo(306, 434); c.stroke();
-  c.beginPath(); c.arc(256, 66, 17, 0, T); c.fill();
-  c.lineWidth = 11; c.beginPath(); c.moveTo(100, 128); c.quadraticCurveTo(256, 88, 412, 128); c.stroke();
-  for (const x of [100, 412]) {
-    c.beginPath(); c.arc(x, 128, 10, 0, T); c.fill();
-    c.lineWidth = 3; c.beginPath(); c.moveTo(x - 80, 318); c.lineTo(x, 132); c.lineTo(x + 80, 318); c.stroke();
-    c.lineWidth = 9; c.beginPath(); c.moveTo(x - 88, 320); c.lineTo(x + 88, 320); c.quadraticCurveTo(x + 62, 374, x, 374); c.quadraticCurveTo(x - 62, 374, x - 88, 320); c.stroke();
-  }
-  // a heap of grain on one side
-  for (let row = 0; row < 5; row++) for (let i = 0; i < 5 - row; i++) {
-    c.save(); c.translate(100 + (i - (4 - row) / 2) * 27, 303 - row * 18); c.rotate((i + row) % 2 ? 0.5 : -0.5);
-    c.beginPath(); c.ellipse(0, 0, 11, 6, 0, 0, T); c.fill(); c.restore();
-  }
-  // the weight on the other
-  c.beginPath(); c.moveTo(370, 308); c.lineTo(382, 246); c.lineTo(442, 246); c.lineTo(454, 308); c.closePath(); c.fill();
-  c.lineWidth = 8; c.beginPath(); c.arc(412, 232, 14, 0, T); c.stroke();
-}
 
 export function drawTablet(c, r) {
   c.lineWidth = 12; c.lineJoin = 'round';
@@ -111,7 +88,7 @@ export function dollarSign(c, x, y, k) {
   c.restore();
 }
 
-function drawDollar(c) {
+export function drawDollar(c) {
   for (let i = 0; i < 13; i++) {                      // thirteen stars, as on the first US coins
     const a = i / 13 * Math.PI * 2 - Math.PI / 2, x = 256 + Math.cos(a) * 218, y = 256 + Math.sin(a) * 218;
     c.beginPath();
@@ -122,7 +99,7 @@ function drawDollar(c) {
   dollarSign(c, 256, 256, 1);
 }
 
-export function samplePixels(draw) {
+function samplePixels(draw) {
   const cv = document.createElement('canvas'); cv.width = cv.height = S;
   const c = cv.getContext('2d');
   c.fillStyle = c.strokeStyle = '#fff';
@@ -160,11 +137,10 @@ void main(){
   vA = uAlpha * (0.32 + 0.3 * aSeed.z);
 }`;
 
-// draws: up to five symbols; the origin eras unless told otherwise (turn.js uses the same dust)
+// draws: up to five symbols, each a function that draws in white on a 512px canvas
 export function buildEras(N, draws) {
   const r = rng(13), gauss = gaussOf(r);
-  const font = 'Georgia, "Times New Roman", serif';
-  const sets = draws ? draws.map(samplePixels) : [samplePixels(drawScales), samplePixels((c) => drawTablet(c, rng(3))), samplePixels(drawPyramids), samplePixels((c) => drawCoin(c, font)), samplePixels(drawDollar)];
+  const sets = draws.map(samplePixels);
   const W = 9.5;
   const attrs = sets.map(() => new Float32Array(N * 3));
   const cloud = new Float32Array(N * 3), seed = new Float32Array(N * 4);

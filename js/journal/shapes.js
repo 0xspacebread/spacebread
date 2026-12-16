@@ -1,10 +1,15 @@
 // The shape library for Journal stories. Every shape is drawn on a 512px canvas in white; dust particles are
 // placed on the lit pixels. Writers pick shapes by name in posts.js:
 //   mark, wheat, tablet, pyramids, coin, blocks, spike, decay, rise, rings, columns, grid, network, cloud,
+//   bitcoin, paper, bank, ledger, tokens, dollar, gold, earth, debased, institutions, ecosystem,
 //   and "text:ANY WORDS" (a word or figure spelled in dust, e.g. "text:2009" or "text:$1T").
 import { MARK_PATHS } from '../mark.js';
 import { rng, gaussOf } from '../cine/fx.js';
-import { drawTablet, drawPyramids, drawCoin, drawBlocks } from '../cine/eras.js';
+import { drawTablet, drawPyramids, drawCoin, drawBlocks, drawDollar } from '../cine/eras.js';
+import { drawWheat } from '../cine/home.js';
+import * as money from '../cine/bitcoin.js';
+import { drawDebased, drawInstitutions, drawEcosystem } from '../cine/turn.js';
+import { LAND } from '../cine/earth-data.js';
 
 const S = 512;
 export const WORLD = 10;   // the canvas spans this many world units
@@ -19,23 +24,35 @@ function drawMark(c) {
   c.restore();
 }
 
-function drawWheat(c) {
-  // three ears of wheat: a stem and grains in alternating pairs
-  const ear = (x, y, ang, len) => {
-    c.save(); c.translate(x, y); c.rotate(ang);
-    c.lineWidth = 6; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -len); c.stroke();
-    for (let i = 0; i < 9; i++) {
-      const gy = -len * 0.38 - i * (len * 0.068);
-      for (const side of [-1, 1]) {
-        c.save(); c.translate(side * 9, gy); c.rotate(side * 0.5);
-        c.beginPath(); c.ellipse(0, 0, 9, 21, 0, 0, Math.PI * 2); c.fill(); c.restore();
-      }
-    }
-    c.lineWidth = 2;
-    for (let i = 0; i < 7; i++) { const gy = -len * 0.5 - i * len * 0.07; c.beginPath(); c.moveTo(0, gy - 20); c.lineTo(i % 2 ? 26 : -26, gy - 70); c.stroke(); }
-    c.restore();
+function drawGold(c) {
+  // a stack of ingots, each with its front, top and one end showing
+  const bar = (x, y) => {
+    c.lineJoin = 'round'; c.lineWidth = 7;
+    c.beginPath(); c.moveTo(x - 66, y + 52); c.lineTo(x - 52, y); c.lineTo(x + 52, y); c.lineTo(x + 66, y + 52); c.closePath(); c.stroke();
+    c.beginPath(); c.moveTo(x - 52, y); c.lineTo(x - 38, y - 18); c.lineTo(x + 62, y - 18); c.lineTo(x + 52, y); c.stroke();
+    c.lineWidth = 3; c.strokeRect(x - 30, y + 15, 60, 22);
+    c.lineWidth = 2; for (let i = 1; i < 7; i++) { c.beginPath(); c.moveTo(x - 52 + i * 14.9, y - 4); c.lineTo(x - 38 + i * 14.3, y - 14); c.stroke(); }
   };
-  ear(256, 470, 0, 400); ear(236, 470, -0.32, 360); ear(276, 470, 0.32, 360);
+  [[106, 360], [256, 360], [406, 360], [181, 276], [331, 276], [256, 192]].forEach(([x, y]) => bar(x, y));
+  c.lineWidth = 5; c.beginPath(); c.moveTo(14, 424); c.lineTo(498, 424); c.stroke();
+}
+function drawEarth(c) {
+  // coastlines seen from over the Atlantic
+  const RAD = Math.PI / 180, R = 226, lon0 = -28 * RAD, lat0 = 18 * RAD;
+  const at = (lon, lat) => {
+    const l = lon * RAD - lon0, p = lat * RAD, z = Math.sin(lat0) * Math.sin(p) + Math.cos(lat0) * Math.cos(p) * Math.cos(l);
+    return z < 0.02 ? null : [256 + R * Math.cos(p) * Math.sin(l), 256 - R * (Math.cos(lat0) * Math.sin(p) - Math.sin(lat0) * Math.cos(p) * Math.cos(l))];
+  };
+  const trace = (pts, w) => {
+    c.lineWidth = w; c.beginPath();
+    let on = false;
+    for (const [x, y] of pts) { const q = at(x, y); if (q) c[on ? 'lineTo' : 'moveTo'](...q); on = !!q; }
+    c.stroke();
+  };
+  for (const l of LAND) { const pts = []; for (let i = 0; i < l.length; i += 2) pts.push([l[i] / 10, l[i + 1] / 10]); trace(pts, 5); }
+  for (let a = -180; a < 180; a += 30) trace(Array.from({ length: 61 }, (_, i) => [a, -90 + i * 3]), 1.6);
+  for (let a = -60; a <= 60; a += 30) trace(Array.from({ length: 121 }, (_, i) => [-180 + i * 3, a]), 1.6);
+  c.lineWidth = 6; c.beginPath(); c.arc(256, 256, R, 0, Math.PI * 2); c.stroke();
 }
 
 function axes(c) {
@@ -106,6 +123,8 @@ function drawText(c, text) {
 const DRAW = {
   mark: drawMark, wheat: drawWheat, tablet: (c) => drawTablet(c, rng(3)), pyramids: drawPyramids, coin: (c) => drawCoin(c, SERIF),
   blocks: drawBlocks, spike: drawSpike, decay: drawDecay, rise: drawRise, rings: drawRings, columns: drawColumns, grid: drawGrid, network: drawNetwork,
+  bitcoin: money.drawBitcoin, paper: money.drawPaper, bank: money.drawBank, ledger: money.drawNetwork, tokens: money.drawSustenance,
+  dollar: drawDollar, gold: drawGold, earth: drawEarth, debased: drawDebased, institutions: drawInstitutions, ecosystem: drawEcosystem,
 };
 
 const cache = new Map();

@@ -1,6 +1,5 @@
-// Station G, between the globe and the institution. Three symbols in dust, in the order of their captions:
-// 0 a dollar coin crumbling away (debasement), 1 a central bank with everyone who hangs off it (institutions),
-// 2 tokens growing like a tree out of a columned foundation (ecosystems).
+// Drawings for the Journal's "A story of money": a dollar coin crumbling away (debasement), a central bank with
+// everyone who hangs off it (institutions), tokens growing like a tree out of a columned foundation (ecosystems).
 import { rng } from './fx.js';
 import { dollarSign } from './eras.js';
 
@@ -16,7 +15,7 @@ function bank(c, x, y, k) {                 // k = half width
   line(c, k * 0.11, [x - k * 0.95, y + k * 0.76], [x + k * 0.95, y + k * 0.76]);
 }
 
-function drawDebased(c) {
+export function drawDebased(c) {
   const r = rng(5), X = 214, Y = 262;
   ring(c, X, Y, 196, 13); ring(c, X, Y, 166, 4);
   dollarSign(c, X, Y, 1);
@@ -30,7 +29,7 @@ function drawDebased(c) {
   }
 }
 
-function drawInstitutions(c) {
+export function drawInstitutions(c) {
   const N = 8, R = 200, at = (i) => { const a = i / N * TAU - Math.PI / 2; return [256 + Math.cos(a) * R, 256 + Math.sin(a) * R]; };
   c.setLineDash([9, 9]); ring(c, 256, 256, R, 3); c.setLineDash([]);
   for (let i = 0; i < N; i++) line(c, 5, [256, 256], at(i));
@@ -49,7 +48,7 @@ function drawInstitutions(c) {
   }
 }
 
-function drawEcosystem(c) {
+export function drawEcosystem(c) {
   // the foundation
   line(c, 9, [116, 352], [396, 352]); line(c, 6, [130, 368], [382, 368]);
   for (let i = 0; i < 6; i++) { const x = 146 + i * 44; c.lineWidth = 4; c.strokeRect(x - 11, 376, 22, 80); line(c, 2, [x, 380], [x, 452]); }
@@ -72,5 +71,3 @@ function drawEcosystem(c) {
     else dot(c, x, y, q * 0.8);
   });
 }
-
-export const TURN_SYMBOLS = [drawDebased, drawInstitutions, drawEcosystem];

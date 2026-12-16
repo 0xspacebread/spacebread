@@ -14,6 +14,7 @@
 /* links in the site's close */
 .jlink { display: inline-flex; gap: 10px; align-items: center; margin-top: 4px; color: var(--ink); text-decoration: none;
   font: 400 12px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+.jlink.after-facts { margin-top: 26px; pointer-events: auto; }
 .jlink i { font-style: normal; color: var(--o); transition: transform .5s var(--ease); }
 .jlink:hover i, .jlink:focus-visible i { transform: translateX(5px); }
 
@@ -78,3 +79,16 @@
 .seo h2 { font-size: 28px; margin: 48px 0 10px; letter-spacing: -.02em; }
 .seo p { color: var(--dim); }
 .js .seo { display: none; }
+.jstory .cap p a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--o); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.jstory .cap p a:hover { color: var(--o); }
+/* phones: chapters with a list stay under the drawing */
+@media (max-width: 760px) {
+  .jstory .cap:has(.facts) .eyebrow { margin-bottom: 12px; }
+  .jstory .cap:has(.facts) h2 { font-size: 29px; margin-bottom: 12px; }
+  .jstory .cap:has(.facts) > p:not(.eyebrow) { font-size: 14.5px; line-height: 1.42; margin-bottom: 0; }
+  .jstory .cap .facts { margin-top: 12px; }
+  .jstory .cap .facts div { padding: 6px 0; gap: 1px; }
+  .jstory .cap .facts dd { font-size: 13px; line-height: 1.35; }
+  .jstory .cap .roles div { grid-template-columns: 112px 1fr; column-gap: 10px; }
+  .jstory .cap .roles dt { font-size: 10px; letter-spacing: .04em; }
+}
