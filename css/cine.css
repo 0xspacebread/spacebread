@@ -33,6 +33,13 @@
   .cine .veil { background: linear-gradient(0deg, rgba(5,5,5,.92) 0%, rgba(5,5,5,.6) 40%, transparent 64%); }
 }
 
+/* tablets held upright (iPad portrait): centred captions left the shapes pushed off the top and the bottom third empty,
+   so the captions sit low like on phones and the flight is lifted less (TABLET_UP in js/cine/main.js) */
+@media (min-width: 761px) and (orientation: portrait) {
+  .js .cap, .js .cap.hero { top: auto; bottom: 10vh; translate: none; }
+  .cine .veil { background: linear-gradient(0deg, rgba(5,5,5,.9) 0%, rgba(5,5,5,.55) 38%, transparent 60%); }
+}
+
 @media (max-width: 760px) {
   :is(.step, .tight) .eyebrow { margin-bottom: 14px; }
   :is(.step, .tight) h2 { font-size: 31px; margin-bottom: 14px; }

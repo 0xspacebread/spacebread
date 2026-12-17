@@ -282,7 +282,7 @@ function frame(now) {
   camera.rotateZ(f.roll);
   camera.fov = f.fov;
   camera.aspect = aspect;
-  camera.setViewOffset(innerWidth, innerHeight, -sx * innerWidth, portrait ? 0.17 * innerHeight : 0, innerWidth, innerHeight);
+  camera.setViewOffset(innerWidth, innerHeight, -sx * innerWidth, portrait ? (innerWidth > 760 ? 0.07 : 0.17) * innerHeight : 0, innerWidth, innerHeight);   // tablets upright lift less: their captions are lower
 
   // eclipses face the camera; A sits behind the logo's cross, E rises behind the building
   const ca = open.mark.localToWorld(CROSS.clone());
